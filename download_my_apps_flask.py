@@ -52,7 +52,6 @@ def context_processor():
         role = fetch_role()
         applications = central_intelligence_db.get_applications(role)
 
-    # I will make a different front end animation for each flag
     except NoAppsFound:
         no_apps = True
         applications = []
@@ -119,4 +118,4 @@ def download_this_app(app_id):
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5006, debug=False)
+    app.run(host=config.FLASK_HOST, port=5006, debug=False)

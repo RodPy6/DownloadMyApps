@@ -1,0 +1,18 @@
+{#
+  Download my apps: what the APIError handler renders (with status 500). The flashed message shows as a toast.
+#}
+{% extends "base.html" %}
+{% import "_dma.html" as dma with context %}
+{% block title %}{{ t("Οι εφαρμογές μου · nikiforos.vip") }}{% endblock %}
+{% block body_class %}app-dma{% endblock %}
+{% block head %}{{ dma.fa_css() }}
+<link rel="stylesheet" href="{{ url_for('static', filename='download_my_apps/downloads.css') }}">{% endblock %}
+
+{% block content %}
+<div class="dma">
+  {{ dma.topbar() }}
+  <main class="dma-main dma-main--state">
+    {{ dma.state_empty(t("Οι εφαρμογές δεν φορτώθηκαν"), t("Κάτι δεν πήγε καλά και η λίστα με τις εφαρμογές δεν ήρθε αυτή τη φορά. Δοκίμασε ξανά σε λίγο."), retry=true) }}
+  </main>
+</div>
+{% endblock %}

@@ -1,6 +1,9 @@
 import os
 
 
+# APP HOST
+FLASK_HOST = os.environ.get("FLASK_HOST", "0.0.0.0")
+
 CENTRAL_DB_HOST = os.environ['CENTRAL_DB_HOST']
 DB_USER = os.environ['DB_USER']
 DB_PASSWORD = os.environ['DB_PASSWORD']

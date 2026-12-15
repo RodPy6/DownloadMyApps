@@ -1,0 +1,147 @@
+{#
+  Download my apps: the apps the visitor's clearance allows, split by operating system.
+  Everything comes from the context_processor:
+    applications      rows of (id, name, extension, minimum_clearance, os, description, is_active)
+    role              "user" / "trusted" / "admin", or "unknown" when the clearance check failed
+    no_apps           True when there is no app for this clearance (NoAppsFound)
+    database_failed   True when the database didn't answer (DatabaseError)
+  Each flag gets its own screen: database_failed > role unknown > no_apps. Otherwise the apps show in five tabs,
+  MacOS, Windows, Linux, Android and iOS (an app with any other os goes under "Other"). The tab of the visitor's own system
+  opens first when it has apps (static/download_my_apps/downloads.js); without JavaScript all the lists show.
+#}
+{% extends "base.html" %}
+{% import "_dma.html" as dma with context %}
+{% block title %}{{ t("Οι εφαρμογές μου · nikiforos.vip") }}{% endblock %}
+{% block body_class %}app-dma{% endblock %}
+{% block head %}{{ dma.fa_css() }}
+<link rel="stylesheet" href="{{ url_for('static', filename='download_my_apps/downloads.css') }}">{% endblock %}
+
+{% block content %}
+{% set apps = applications if applications is defined and applications else [] %}
+{% set ROLE_NAMES = {"user": "χρήστης", "trusted": "έμπιστος", "admin": "διαχειριστής"} %}
+{% set who = role if role is defined else "unknown" %}
+{% set known = who in ROLE_NAMES %}
+{% set db_down = database_failed is defined and database_failed %}
+{% set empty = (no_apps is defined and no_apps) or not apps %}
+{% set OSES = ["MacOS", "Windows", "Linux", "Android", "iOS"] %}
+{% set other = namespace(items=[]) %}
+{# the os column, whatever its case ("macOS" or "MacOS"); "Any" apps show in every tab #}
+{% set CANON = {"macos": "MacOS", "windows": "Windows", "linux": "Linux", "android": "Android", "ios": "iOS", "any": "Any"} %}
+{% set by = namespace(m={}) %}
+{% for os in OSES %}{% set by.m = dict(by.m, **{os: []}) %}{% endfor %}
+{% for a in apps %}
+  {% set k = CANON.get((a[4] or "any")|string|lower|trim, "") %}
+  {% if k == "Any" %}{% for os in OSES %}{% set _ = by.m[os].append(a) %}{% endfor %}
+  {% elif k in OSES %}{% set _ = by.m[k].append(a) %}
+  {% else %}{% set other.items = other.items + [a] %}{% endif %}
+{% endfor %}
+
+<div class="dma">
+  {{ dma.topbar() }}
+
+  <main class="dma-main">
+    <section class="dma-hero">
+      {{ dma.mark() }}
+      <div class="dma-hero__text">
+        <p class="dma-hero__kicker">{{ t("Λήψεις") }}</p>
+        <h1 class="dma-hero__name">{{ t("Οι εφαρμογές μου") }}</h1>
+        <p class="dma-hero__lede">{{ t("Εφαρμογές που έφτιαξα, για MacOS, Windows, Linux, Android και iOS. Διάλεξε το σύστημά σου και κατέβασέ τες.") }}</p>
+        <ul class="dma-chips">
+          <li class="{{ 'is-ok' if known else 'is-unk' }}">{{ t("Πρόσβαση") }}: {{ t(ROLE_NAMES.get(who, "άγνωστη")) }}</li>
+          {% if not db_down and known and not empty %}<li>{% if apps|length == 1 %}{{ t("1 εφαρμογή") }}{% else %}{{ t("%d εφαρμογές")|format(apps|length) }}{% endif %}</li>{% endif %}
+        </ul>
+      </div>
+    </section>
+
+    {% if db_down %}
+      {{ dma.state_db(t("Η βάση δεδομένων δεν απαντάει"), t("Δεν μπόρεσα να φέρω τη λίστα με τις εφαρμογές. Δοκίμασε ξανά σε λίγο.")) }}
+    {% elif not known %}
+      {{ dma.state_locked() }}
+    {% elif empty %}
+      {{ dma.state_empty(t("Δεν υπάρχει τίποτα εδώ ακόμα"), t("Δεν υπάρχουν εφαρμογές για το επίπεδο πρόσβασής σου αυτή τη στιγμή. Ξαναπέρνα σύντομα.")) }}
+    {% else %}
+    <section class="dma-store" data-dma>
+      {# shown on every tab; "Got it" hides it for good in this browser (downloads.js, localStorage) #}
+      <div class="dma-warn" role="note" aria-labelledby="dma-warn-title" data-dma-warn>
+        <svg class="dma-warn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 4.2 2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4.5"/><path d="M12 17.2h.01"/></svg>
+        <div class="dma-warn__body">
+          <p class="dma-warn__title" id="dma-warn-title">{{ t("Ο browser σου μπορεί να επισημάνει αυτές τις λήψεις") }}</p>
+          <p>{{ t("Ο Chrome και άλλοι browsers μπορεί να χαρακτηρίσουν αυτά τα αρχεία ύποπτα ή να τα μπλοκάρουν. Να γιατί:") }}</p>
+          <ul>
+            <li>{{ t("Οι εφαρμογές δεν είναι υπογεγραμμένες με πληρωμένο πιστοποιητικό developer, οπότε οι browsers δεν μπορούν να επιβεβαιώσουν ποιος τις έφτιαξε.") }}</li>
+            <li>{{ t("Η ιστοσελίδα είναι καινούργια και δεν έχει ακόμα ιστορικό λήψεων, οπότε οι browsers θεωρούν τα αρχεία της «ασυνήθιστα».") }}</li>
+          </ul>
+          <p>{{ t("Αυτό δεν σημαίνει ότι τα αρχεία είναι επικίνδυνα. Για να κρατήσεις μια λήψη που μπλοκαρίστηκε στον Chrome, άνοιξε τη λίστα λήψεων (chrome://downloads) και διάλεξε «Διατήρηση».") }}</p>
+          <p>{{ t("Κατέβαζε εφαρμογές μόνο από developers που εμπιστεύεσαι. Ισχύει για κάθε ιστοσελίδα.") }}</p>
+          <button class="btn btn--sm dma-warn__ok" type="button" data-dma-warn-ok>{{ t("Εντάξει") }}</button>
+        </div>
+      </div>
+      <div class="dma-tabs" role="tablist" aria-label="{{ t('Λειτουργικό σύστημα') }}" hidden data-dma-tabs>
+        {% for os in OSES + (["Other"] if other.items else []) %}
+        {% set n = (other.items if os == "Other" else by.m[os])|length %}
+        <button class="dma-tab" type="button" role="tab" id="tab-{{ os|lower }}" aria-controls="os-{{ os|lower }}" aria-selected="false" tabindex="-1" data-os="{{ os }}" data-count="{{ n }}">
+          <span class="dma-tab__icon">{{ dma.os_icon(os) }}</span>
+          <span class="dma-tab__name">{{ t("Άλλα") if os == "Other" else os }}</span>
+          <span class="dma-tab__count">{{ n }}</span>
+          <span class="dma-tab__you" hidden>{{ t("Η συσκευή σου") }}</span>
+        </button>
+        {% endfor %}
+      </div>
+
+      {% for os in OSES + (["Other"] if other.items else []) %}
+      {% set items = other.items if os == "Other" else by.m[os] %}
+      <div class="dma-panel" role="tabpanel" id="os-{{ os|lower }}" aria-labelledby="tab-{{ os|lower }}" data-os="{{ os }}">
+        <h2 class="dma-panel__title"><span class="dma-tab__icon">{{ dma.os_icon(os) }}</span>{{ t("Άλλα") if os == "Other" else os }}</h2>
+        {% if items %}
+        <ul class="dma-grid">
+          {% for a in items %}
+          {% set file = a[1] ~ "_" ~ a[4] ~ (a[2] or "") %}
+          {% set anyos = (a[4] or "any")|string|lower|trim == "any" %}
+          <li class="dma-card" style="--i: {{ loop.index0 }}">
+            <div class="dma-card__head">
+              <span class="dma-card__os" title="{{ a[4] }}">{{ dma.os_icon(CANON.get((a[4] or "")|string|lower|trim, a[4])) }}</span>
+              <div class="dma-card__id">
+                <h3 class="dma-card__name">{{ a[1] }}</h3>
+                <p class="dma-card__file">{{ file }}</p>
+              </div>
+              {% if anyos %}<span class="dma-badge dma-badge--any">{{ t("Για όλα τα συστήματα") }}</span>{% endif %}
+              {% if a[3] and a[3] >= 3 %}<span class="dma-badge dma-badge--admin">{{ t("Μόνο για διαχειριστές") }}</span>
+              {% elif a[3] and a[3] == 2 %}<span class="dma-badge dma-badge--trusted">{{ t("Μόνο για έμπιστους") }}</span>{% endif %}
+            </div>
+            {% if a[5] %}<p class="dma-card__desc">{{ t(a[5]) }}</p>{% endif %}
+            {% if (a[4] or "")|string|lower|trim == "macos" %}
+            <details class="dma-mac">
+              <summary><svg class="dma-mac__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><path d="M12 7.5h.01"/></svg>{{ t("Πρώτη φορά που την ανοίγεις σε macOS;") }}</summary>
+              <div class="dma-mac__body">
+                <p>{{ t("Αυτή η εφαρμογή δεν είναι υπογεγραμμένη από την Apple, οπότε το macOS την μπλοκάρει την πρώτη φορά.") }}</p>
+                <ol>
+                  <li>{{ t("Αποσυμπίεσε τη λήψη και κάνε διπλό κλικ στην εφαρμογή. Θα εμφανιστεί μια προειδοποίηση· πάτα Τέλος (όχι Μεταφορά στον Κάδο).") }}</li>
+                  <li>{{ t("Άνοιξε Ρυθμίσεις συστήματος → Απόρρητο και ασφάλεια.") }}</li>
+                  <li>{{ t("Κύλησε προς τα κάτω, πάτα «Άνοιγμα ούτως ή άλλως» δίπλα στο όνομα της εφαρμογής και επιβεβαίωσε.") }}</li>
+                </ol>
+                <p>{{ t("Μετά από αυτό ανοίγει κανονικά.") }}</p>
+              </div>
+            </details>
+            {% endif %}
+            <a class="btn dma-card__go" href="{{ url_for('download_this_app', app_id=a[0]) }}" data-dma-get>
+              <span class="dma-get" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path class="dma-get__arrow" d="M12 4v11m-5-5 5 5 5-5"/><path d="M5 20h14"/></svg></span>
+              {{ t("Κατέβασμα") }}
+            </a>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <div class="dma-none">
+          <svg viewBox="0 0 64 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 18h44v22a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3z" stroke-dasharray="4 4"/><path d="M10 18 4 10h24l6 8M54 18l6-8H36l-6 8"/></svg>
+          <p>{{ t("Δεν υπάρχει ακόμα εφαρμογή για %s.")|format(os) }}</p>
+        </div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </section>
+    {% endif %}
+  </main>
+</div>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='download_my_apps/downloads.js') }}"></script>{% endblock %}

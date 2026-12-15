@@ -1,0 +1,123 @@
+{#
+  Pieces shared by the Download-my-apps pages (download_my_apps.html, no_apps.html, database_failure.html).
+  AUTH_URL (app.config, optional) is where "All apps" and "Log out" go; it defaults to https://nikiforos.vip.
+  Import it with context: {% import "_dma.html" as dma with context %}
+#}
+{% if t is not defined %}{% macro t(s) %}{{ s }}{% endmacro %}{% endif %}
+
+{% macro topbar() -%}
+{% set AUTH = (config.get("AUTH_URL") or "https://nikiforos.vip")|trim("/") %}
+<header class="dma-top">
+  <a class="dma-top__link" href="{{ AUTH }}/home">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg>
+    {{ t("Όλες οι εφαρμογές") }}
+  </a>
+  <a class="dma-top__link" href="{{ AUTH }}/log_out">
+    {{ t("Αποσύνδεση") }}
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="m10 16 4-4-4-4"/><path d="M14 12H4"/></svg>
+  </a>
+</header>
+{%- endmacro %}
+
+{# the app's logo (static/download_my_apps/logo.webp); a light line sweeps over it once as the page opens #}
+{% macro mark() -%}
+<div class="dma-logo"><img src="{{ url_for('static', filename='download_my_apps/logo.webp') }}" alt="Download Apps" width="720" height="480" decoding="async"></div>
+{%- endmacro %}
+
+{# the operating systems (MacOS, Windows, Linux, Android, iOS): their logos from Font Awesome Free's brand icons, served from static/download_my_apps/fa/
+   (no outside request; licence in fa/LICENSE.txt), loaded in each page's head by fa_css().
+   To use your own files instead, put them in static/download_my_apps/os/ and name them here,
+   e.g. {"MacOS": "download_my_apps/os/macos.svg"}. Any other OS gets a plain symbol. #}
+{% set OS_LOGOS = {} %}
+{% macro fa_css() -%}
+<link rel="stylesheet" href="{{ url_for('static', filename='download_my_apps/fa/css/fontawesome.min.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='download_my_apps/fa/css/brands.min.css') }}">
+{%- endmacro %}
+{% macro os_icon(name) -%}
+{% if OS_LOGOS.get(name) -%}
+<img class="dma-os-logo" src="{{ url_for('static', filename=OS_LOGOS[name]) }}" alt="" width="22" height="22">
+{%- elif name == "MacOS" -%}<i class="dma-os-fa fa-brands fa-apple" aria-hidden="true"></i>
+{%- elif name == "Windows" -%}<i class="dma-os-fa fa-brands fa-windows" aria-hidden="true"></i>
+{%- elif name == "Linux" -%}<i class="dma-os-fa fa-brands fa-linux" aria-hidden="true"></i>
+{%- elif name == "Android" -%}<i class="dma-os-fa fa-brands fa-android" aria-hidden="true"></i>
+{%- elif name == "iOS" -%}<i class="dma-os-fa fa-brands fa-app-store-ios" aria-hidden="true"></i>
+{%- elif name == "Any" -%}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+{%- else -%}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v5"/><path d="M12 16v.01"/></svg>
+{%- endif %}
+{%- endmacro %}
+
+{# ---------- the three empty screens, one per flag ---------- #}
+
+{# database_failed: the database cylinder cracks, sparks and smokes #}
+{% macro state_db(title, text) -%}
+<section class="dma-state dma-state--db" role="alert">
+  <svg class="dma-art" viewBox="0 0 200 170" aria-hidden="true">
+    <g class="db-smoke"><circle cx="92" cy="40" r="8"/><circle cx="104" cy="40" r="10"/><circle cx="98" cy="40" r="7"/></g>
+    <g class="db-body">
+      <path class="db-side" d="M50 52 v78 c0 11 22 20 50 20 s50-9 50-20 V52"/>
+      <path class="db-ring" d="M50 78 c0 11 22 20 50 20 s50-9 50-20"/>
+      <path class="db-ring" d="M50 104 c0 11 22 20 50 20 s50-9 50-20"/>
+      <ellipse class="db-top" cx="100" cy="52" rx="50" ry="20"/>
+      <path class="db-crack" d="M104 72 l-8 14 l10 6 l-9 15 l7 5 l-6 12"/>
+      <circle class="db-led" cx="132" cy="90" r="3.5"/><circle class="db-led db-led--2" cx="132" cy="116" r="3.5"/>
+    </g>
+    <g class="db-sparks"><path d="M92 86 l-12 -6"/><path d="M96 100 l-14 4"/><path d="M106 96 l13 -5"/><path d="M100 112 l10 9"/></g>
+  </svg>
+  <h2 class="dma-state__title">{{ title }}</h2>
+  <p class="dma-state__text">{{ text }}</p>
+  <a class="btn dma-state__go" href="{{ url_for('download_my_apps') }}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>
+    {{ t("Δοκίμασε ξανά") }}
+  </a>
+</section>
+{%- endmacro %}
+
+{# role "unknown": a keycard is swiped, the reader blinks red and the padlock stays shut #}
+{% macro state_locked() -%}
+<section class="dma-state dma-state--locked" role="status">
+  <svg class="dma-art" viewBox="0 0 200 170" aria-hidden="true">
+    <g class="lk-lock">
+      <path class="lk-shackle" d="M76 74 V54 a24 24 0 0 1 48 0 v20"/>
+      <rect class="lk-body" x="62" y="72" width="76" height="62" rx="12"/>
+      <circle class="lk-hole" cx="100" cy="98" r="7"/><path class="lk-hole" d="M100 103 v13"/>
+    </g>
+    <g class="lk-reader"><rect x="146" y="76" width="30" height="50" rx="6"/><circle class="lk-led" cx="161" cy="88" r="4"/><path d="M152 104 h18M152 112 h18"/></g>
+    <g class="lk-card"><rect x="150" y="128" width="40" height="26" rx="4"/><text x="170" y="146" text-anchor="middle">???</text></g>
+  </svg>
+  <h2 class="dma-state__title">{{ t("Δεν ξέρω το επίπεδο πρόσβασής σου") }}</h2>
+  <p class="dma-state__text">{{ t("Ο έλεγχος πρόσβασης δεν απάντησε, οπότε οι εφαρμογές μένουν κρυμμένες. Δοκίμασε ξανά σε λίγο.") }}</p>
+  <a class="btn dma-state__go" href="{{ url_for('download_my_apps') }}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>
+    {{ t("Δοκίμασε ξανά") }}
+  </a>
+</section>
+{%- endmacro %}
+
+{# no_apps: an empty box with its flaps swaying, and a moth flying out of it #}
+{% macro state_empty(title, text, retry=false) -%}
+<section class="dma-state dma-state--empty" role="status">
+  <svg class="dma-art" viewBox="0 0 200 170" aria-hidden="true">
+    <g class="bx-dust"><circle cx="86" cy="96" r="1.6"/><circle cx="104" cy="92" r="1.2"/><circle cx="118" cy="98" r="1.8"/><circle cx="96" cy="100" r="1"/></g>
+    <path class="bx-back" d="M52 86 h96 v52 a6 6 0 0 1-6 6 H58 a6 6 0 0 1-6-6z"/>
+    <path class="bx-flap bx-flap--l" d="M52 86 L30 70 L74 66 L96 86z"/>
+    <path class="bx-flap bx-flap--r" d="M148 86 L170 70 L126 66 L104 86z"/>
+    <path class="bx-front" d="M52 98 h96 v40 a6 6 0 0 1-6 6 H58 a6 6 0 0 1-6-6z"/>
+    <path class="bx-tape" d="M88 98 h24 v14 h-24z"/>
+    <g class="bx-moth">
+      <path class="bx-wing bx-wing--l" d="M0 0 C-10 -8 -14 2 -4 4z"/><path class="bx-wing bx-wing--r" d="M0 0 C10 -8 14 2 4 4z"/>
+      <path class="bx-moth__body" d="M0 -3 v8"/>
+      <animateMotion dur="7s" repeatCount="indefinite" rotate="0" path="M100 96 C96 70 70 60 64 40 C58 20 96 12 112 26 C128 40 142 30 150 16 C158 2 130 -6 120 10 C110 26 104 70 100 96"/>
+    </g>
+  </svg>
+  <h2 class="dma-state__title">{{ title }}</h2>
+  <p class="dma-state__text">{{ text }}</p>
+  {% if retry %}
+  <a class="btn dma-state__go" href="{{ url_for('download_my_apps') }}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>
+    {{ t("Δοκίμασε ξανά") }}
+  </a>
+  {% endif %}
+</section>
+{%- endmacro %}
